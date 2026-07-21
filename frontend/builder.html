@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ScanPass — CV Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+  :root {
+    --paper: #F6F4EE;
+    --paper-dim: #EDEAE1;
+    --ink: #191D1A;
+    --ink-soft: #4A4F49;
+    --scan: #B8F23D;
+    --scan-dim: #E4F5B8;
+    --flag: #E4483C;
+    --line: #D8D4C6;
+    --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 64px 24px 120px; }
+
+  header { margin-bottom: 48px; }
+  .eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--scan); border-radius: 50%; }
+  .eyebrow a { color: var(--ink-soft); text-decoration: underline; margin-left: auto; font-size: 11px; }
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 40px; line-height: 1.1; margin-bottom: 16px; }
+  h1 em { font-style: italic; font-weight: 400; }
+  .sub { font-size: 15px; color: var(--ink-soft); max-width: 56ch; line-height: 1.5; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 32px; margin-bottom: 20px; }
+
+  .step-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 18px; }
+
+  .choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }
+  .choice-card { border: 1.5px solid var(--line); border-radius: 4px; padding: 22px 18px; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+  .choice-card:hover { border-color: var(--ink-soft); }
+  .choice-card.selected { border-color: var(--ink); background: var(--paper-dim); }
+  .choice-card .ct { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .choice-card .cd { font-size: 13px; color: var(--ink-soft); }
+
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; }
+  input[type=text], input[type=email], select, textarea {
+    width: 100%; border: 1.5px solid var(--line); border-radius: 3px; padding: 12px 14px;
+    font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); background: var(--paper);
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+  .dropzone { border: 1.5px dashed var(--line); border-radius: 3px; padding: 20px; text-align: center; cursor: pointer; position: relative; font-size: 13px; color: var(--ink-soft); }
+  .dropzone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .dz-filename { margin-top: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink); }
+
+  button.primary { width: 100%; padding: 16px; background: var(--ink); color: var(--paper); border: none; border-radius: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; margin-top: 8px; transition: background .15s ease; }
+  button.primary:hover:not(:disabled) { background: #000; }
+  button.primary:disabled { opacity: .5; cursor: not-allowed; }
+  button.ghost { background: transparent; border: 1.5px solid var(--line); color: var(--ink); border-radius: 3px; padding: 8px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+  button.ghost:hover { border-color: var(--ink); }
+  button.linklike { background: none; border: none; color: var(--ink-soft); text-decoration: underline; font-size: 12px; font-family: 'IBM Plex Mono', monospace; cursor: pointer; padding: 0; }
+
+  .nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+
+  .error-box { background: #FCEBE9; border: 1px solid var(--flag); color: var(--flag); padding: 14px 16px; border-radius: 3px; font-size: 13px; margin-bottom: 24px; }
+
+  .scanning { display: none; padding: 40px 36px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; position: relative; overflow: hidden; margin-bottom: 24px; }
+  .scanning.active { display: block; }
+  .scan-beam { position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--scan), transparent); box-shadow: 0 0 12px 2px var(--scan); animation: sweep 1.8s ease-in-out infinite; }
+  @keyframes sweep { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
+  .scan-log { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--ink-soft); }
+
+  .note-box { background: var(--scan-dim); border-left: 3px solid var(--scan); padding: 12px 16px; font-size: 13px; color: #3B5416; border-radius: 3px; margin-bottom: 20px; }
+
+  .cv-section { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 26px 28px; margin-bottom: 18px; }
+  .cv-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .cv-section-head h3 { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+
+  .entry { border: 1px solid var(--paper-dim); border-radius: 3px; padding: 16px; margin-bottom: 12px; }
+  .entry:last-child { margin-bottom: 0; }
+  .entry-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .entry-remove { align-self: flex-end; }
+
+  .wizard { display: none; }
+  .wizard.active { display: block; }
+  .results { display: none; }
+  .results.active { display: block; }
+
+  .top-actions { display: flex; gap: 10px; margin-bottom: 20px; }
+
+  .reset-link { display: inline-block; margin-top: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); cursor: pointer; text-decoration: underline; }
+
+  footer { margin-top: 60px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); text-align: center; }
+
+  @media print {
+    header, .top-actions, .reset-link, footer, .cv-section-head button, .entry-remove, #addEduBtn, #addExpBtn, #addProjBtn { display: none !important; }
+    body { background: #fff; }
+    .cv-section { border: none; padding: 8px 0; }
+    input, textarea, select { border: none !important; background: transparent !important; padding: 0 !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">CV Builder — Live <a href="index.html">← Back to ATS Scanner</a></div>
+    <h1>Build a CV<br><em>tailored to where you're headed.</em></h1>
+    <p class="sub">Pick a country and a purpose — work or study — and get a CV shaped to what that country and process actually expect. Fully editable after generation.</p>
+  </header>
+
+  <div id="errorBox" class="error-box" style="display:none;"></div>
+
+  <!-- WIZARD -->
+  <div class="wizard active" id="wizard">
+
+    <div class="card">
+      <div class="step-label">Step 1 — Purpose</div>
+      <div class="choice-row" id="purposeRow">
+        <div class="choice-card" data-value="work">
+          <div class="ct">Work</div>
+          <div class="cd">Building a CV to apply for jobs</div>
+        </div>
+        <div class="choice-card" data-value="study">
+          <div class="ct">Study</div>
+          <div class="cd">Building a CV/CV for university or scholarship applications</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-label">Step 2 — Target Country</div>
+      <div class="field">
+        <label for="country">Country</label>
+        <select id="country">
+          <option value="">Select a country...</option>
+          <option>United States</option>
+          <option>United Kingdom</option>
+          <option>Canada</option>
+          <option>Germany</option>
+          <option>Pakistan</option>
+          <option>United Arab Emirates</option>
+          <option>Saudi Arabia</option>
+          <option>Australia</option>
+          <option>Netherlands</option>
+          <option>Turkey</option>
+          <option>China</option>
+          <option>South Korea</option>
+          <option>France</option>
+          <option>Malaysia</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field" id="otherCountryField" style="display:none;">
+        <label for="otherCountry">Type country name</label>
+        <input type="text" id="otherCountry" placeholder="e.g. Sweden" />
+      </div>
+    </div>
+
+    <!-- STUDY-ONLY FIELDS -->
+    <div class="card" id="studyFields" style="display:none;">
+      <div class="step-label">Step 3 — Study Details</div>
+      <div class="field">
+        <label for="fieldOfStudy">Field of Study</label>
+        <input type="text" id="fieldOfStudy" placeholder="e.g. Computer Science, Cybersecurity, MBA..." />
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="intakeMonth">Intake Month</label>
+          <select id="intakeMonth">
+            <option value="">Select month...</option>
+            <option>January</option><option>February</option><option>March</option>
+            <option>April</option><option>May</option><option>June</option>
+            <option>July</option><option>August</option><option>September</option>
+            <option>October</option><option>November</option><option>December</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="intakeYear">Intake Year</label>
+          <select id="intakeYear"></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORK-ONLY FIELDS -->
+    <div class="card" id="workFields" style="display:none;">
+      <div class="step-label">Step 3 — Work Details</div>
+      <div class="field">
+        <label for="targetRole">Target Role / Platform</label>
+        <input type="text" id="targetRole" placeholder="e.g. Backend Developer on LinkedIn, freelance on Upwork..." />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-label">Step 4 — Your Background</div>
+      <div class="field">
+        <label for="background">Tell us about yourself</label>
+        <textarea id="background" placeholder="Paste your existing resume text, or just describe your education, work experience, skills, and projects in your own words..."></textarea>
+      </div>
+      <div class="field">
+        <label>Or upload an existing resume (optional)</label>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="resumeFile" accept=".pdf,.docx" />
+          <div id="dzLabel">Drop your PDF or DOCX here, or click to browse</div>
+          <div class="dz-filename" id="dzFilename"></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="primary" id="generateBtn">Generate CV</button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="scanning" id="scanning">
+    <div class="scan-beam"></div>
+    <div class="scan-log">Building your CV — matching format and tone to your target country...</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+    <div class="top-actions">
+      <button class="ghost" id="downloadBtn">Download as .txt</button>
+      <button class="ghost" id="printBtn">Print / Save as PDF</button>
+    </div>
+    <div class="note-box" id="countryNotes"></div>
+    <div id="cvContainer"></div>
+    <a class="reset-link" id="resetLink">← Start over</a>
+  </div>
+
+  <footer>SCANPASS · CV BUILDER</footer>
+</div>
+
+<script>
+  const API_BASE_URL = window.SCANPASS_API_URL || "http://localhost:8000";
+
+  let selectedPurpose = "";
+  let currentCV = null;
+  let currentCountry = "";
+
+  // Populate intake years (current year to +3)
+  const yearSel = document.getElementById('intakeYear');
+  const thisYear = new Date().getFullYear();
+  for (let y = thisYear; y <= thisYear + 3; y++) {
+    const opt = document.createElement('option');
+    opt.value = y; opt.textContent = y;
+    yearSel.appendChild(opt);
+  }
+
+  // Purpose selection
+  document.querySelectorAll('.choice-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedPurpose = card.dataset.value;
+      document.getElementById('studyFields').style.display = selectedPurpose === 'study' ? 'block' : 'none';
+      document.getElementById('workFields').style.display = selectedPurpose === 'work' ? 'block' : 'none';
+    });
+  });
+
+  // Country "Other" toggle
+  document.getElementById('country').addEventListener('change', (e) => {
+    document.getElementById('otherCountryField').style.display = e.target.value === 'Other' ? 'block' : 'none';
+  });
+
+  // Dropzone
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('resumeFile');
+  const dzLabel = document.getElementById('dzLabel');
+  const dzFilename = document.getElementById('dzFilename');
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) {
+      dzFilename.textContent = fileInput.files[0].name;
+      dzLabel.textContent = "File selected:";
+    }
+  });
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function clearError() {
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  document.getElementById('generateBtn').addEventListener('click', async () => {
+    clearError();
+
+    if (!selectedPurpose) { showError('Please select Work or Study.'); return; }
+    let country = document.getElementById('country').value;
+    if (country === 'Other') country = document.getElementById('otherCountry').value.trim();
+    if (!country) { showError('Please select a target country.'); return; }
+    const background = document.getElementById('background').value.trim();
+    const hasFile = fileInput.files.length > 0;
+    if (background.length < 20 && !hasFile) {
+      showError('Please add some background info, or upload a resume — too little to work with.');
+      return;
+    }
+
+    currentCountry = country;
+
+    const formData = new FormData();
+    formData.append('purpose', selectedPurpose);
+    formData.append('country', country);
+    formData.append('background', background);
+    if (selectedPurpose === 'study') {
+      formData.append('field_of_study', document.getElementById('fieldOfStudy').value.trim());
+      formData.append('intake_month', document.getElementById('intakeMonth').value);
+      formData.append('intake_year', document.getElementById('intakeYear').value);
+    } else {
+      formData.append('target_role', document.getElementById('targetRole').value.trim());
+    }
+    if (hasFile) formData.append('resume_file', fileInput.files[0]);
+
+    document.getElementById('wizard').classList.remove('active');
+    document.getElementById('scanning').classList.add('active');
+    document.getElementById('generateBtn').disabled = true;
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/generate-cv`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Something went wrong.');
+      currentCV = data.cv;
+      renderCV(currentCV);
+      document.getElementById('scanning').classList.remove('active');
+      document.getElementById('results').classList.add('active');
+    } catch (err) {
+      document.getElementById('scanning').classList.remove('active');
+      document.getElementById('wizard').classList.add('active');
+      document.getElementById('generateBtn').disabled = false;
+      showError(err.message || 'Failed to generate CV. Please try again.');
+    }
+  });
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  async function regenerate(sectionName, textareaEl, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Working...';
+    try {
+      const formData = new FormData();
+      formData.append('section_name', sectionName);
+      formData.append('current_content', textareaEl.value);
+      formData.append('country', currentCountry);
+      formData.append('purpose', selectedPurpose);
+      const res = await fetch(`${API_BASE_URL}/regenerate-section`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to regenerate.');
+      textareaEl.value = data.content;
+    } catch (err) {
+      showError(err.message || 'Failed to regenerate section.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Regenerate with AI';
+    }
+  }
+
+  function renderCV(cv) {
+    document.getElementById('countryNotes').textContent = cv.country_notes || '';
+    const container = document.getElementById('cvContainer');
+    container.innerHTML = '';
+
+    // Header
+    const headerSection = el('div', 'cv-section');
+    headerSection.appendChild(el('div', 'cv-section-head')).appendChild(el('h3', null, 'Header'));
+    const h = cv.header || {};
+    const headerRow1 = el('div', 'row2');
+    headerRow1.appendChild(labeledInput('Full Name', 'header_full_name', h.full_name || ''));
+    headerRow1.appendChild(labeledInput('Tagline', 'header_tagline', h.tagline || ''));
+    headerSection.appendChild(headerRow1);
+    const headerRow2 = el('div', 'row3');
+    headerRow2.appendChild(labeledInput('Location', 'header_location', h.location || ''));
+    headerRow2.appendChild(labeledInput('Email', 'header_email', h.email || ''));
+    headerRow2.appendChild(labeledInput('Phone', 'header_phone', h.phone || ''));
+    headerSection.appendChild(headerRow2);
+    container.appendChild(headerSection);
+
+    // Summary
+    container.appendChild(textSectionWithRegen('Summary', 'summary', cv.summary || ''));
+
+    // Education
+    container.appendChild(listSection('Education', 'education', cv.education || [],
+      ['degree', 'institution', 'year', 'details'],
+      { degree: '', institution: '', year: '', details: '' }));
+
+    // Experience
+    container.appendChild(experienceSection(cv.experience || []));
+
+    // Skills
+    const skillsText = (cv.skills || []).join(', ');
+    container.appendChild(textSectionWithRegen('Skills (comma-separated)', 'skills', skillsText));
+
+    // Projects
+    container.appendChild(listSection('Projects', 'projects', cv.projects || [],
+      ['name', 'description'], { name: '', description: '' }));
+
+    // Extra section
+    const extra = cv.extra_section || { title: 'Additional', items: [] };
+    const extraWrap = el('div', 'cv-section');
+    const extraHead = el('div', 'cv-section-head');
+    const extraTitleInput = document.createElement('input');
+    extraTitleInput.type = 'text'; extraTitleInput.value = extra.title || 'Additional';
+    extraTitleInput.style.fontFamily = "'IBM Plex Mono', monospace";
+    extraTitleInput.style.fontSize = '11px'; extraTitleInput.style.textTransform = 'uppercase';
+    extraTitleInput.id = 'extra_title';
+    extraHead.appendChild(extraTitleInput);
+    extraWrap.appendChild(extraHead);
+    const extraTextarea = document.createElement('textarea');
+    extraTextarea.id = 'extra_items';
+    extraTextarea.value = (extra.items || []).join('\n');
+    extraTextarea.placeholder = 'One item per line';
+    extraWrap.appendChild(extraTextarea);
+    container.appendChild(extraWrap);
+  }
+
+  function labeledInput(labelText, id, value) {
+    const wrap = el('div', 'field');
+    wrap.appendChild(el('label', null, labelText));
+    const input = document.createElement('input');
+    input.type = 'text'; input.id = id; input.value = value;
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function textSectionWithRegen(labelText, id, value) {
+    const wrap = el('div', 'cv-section');
+    const head = el('div', 'cv-section-head');
+    head.appendChild(el('h3', null, labelText));
+    const btn = el('button', 'ghost', 'Regenerate with AI');
+    head.appendChild(btn);
+    wrap.appendChild(head);
+    const ta = document.createElement('textarea');
+    ta.id = id; ta.value = value;
+    wrap.appendChild(ta);
+    btn.addEventListener('click', () => regenerate(labelText, ta, btn));
+    return wrap;
+  }
+
+  function listSection(labelText, idPrefix, items, fields, emptyTemplate) {
+    const wrap = el('div', 'cv-section');
+    const head = el('div', 'cv-section-head');
+    head.appendChild(el('h3', null, labelText));
+    const addBtn = el('button', 'ghost', '+ Add');
+    addBtn.id = 'add' + idPrefix + 'Btn';
+    head.appendChild(addBtn);
+    wrap.appendChild(head);
+    const entriesWrap = el('div');
+    entriesWrap.id = idPrefix + '_entries';
+    wrap.appendChild(entriesWrap);
+
+    function addEntry(data) {
+      const entry = el('div', 'entry');
+      fields.forEach(f => {
+        const fWrap = el('div', 'field');
+        fWrap.appendChild(el('label', null, f.replace(/_/g, ' ')));
+        const input = document.createElement(f === 'details' || f === 'description' ? 'textarea' : 'input');
+        if (input.tagName === 'INPUT') input.type = 'text';
+        input.className = 'field_' + f;
+        input.value = data[f] || '';
+        fWrap.appendChild(input);
+        entry.appendChild(fWrap);
+      });
+      const removeBtn = el('button', 'ghost entry-remove', 'Remove');
+      removeBtn.addEventListener('click', () => entry.remove());
+      entry.appendChild(removeBtn);
+      entriesWrap.appendChild(entry);
+    }
+
+    (items.length ? items : []).forEach(item => addEntry(item));
+    addBtn.addEventListener('click', () => addEntry(emptyTemplate));
+    return wrap;
+  }
+
+  function experienceSection(items) {
+    const wrap = el('div', 'cv-section');
+    const head = el('div', 'cv-section-head');
+    head.appendChild(el('h3', null, 'Experience'));
+    const addBtn = el('button', 'ghost', '+ Add');
+    addBtn.id = 'addExpBtn';
+    head.appendChild(addBtn);
+    wrap.appendChild(head);
+    const entriesWrap = el('div');
+    entriesWrap.id = 'experience_entries';
+    wrap.appendChild(entriesWrap);
+
+    function addEntry(data) {
+      const entry = el('div', 'entry');
+      const row = el('div', 'row2');
+      const roleWrap = el('div', 'field'); roleWrap.appendChild(el('label', null, 'Role'));
+      const roleInput = document.createElement('input'); roleInput.type = 'text'; roleInput.className = 'field_role'; roleInput.value = data.role || '';
+      roleWrap.appendChild(roleInput);
+      const orgWrap = el('div', 'field'); orgWrap.appendChild(el('label', null, 'Organization'));
+      const orgInput = document.createElement('input'); orgInput.type = 'text'; orgInput.className = 'field_organization'; orgInput.value = data.organization || '';
+      orgWrap.appendChild(orgInput);
+      row.appendChild(roleWrap); row.appendChild(orgWrap);
+      entry.appendChild(row);
+
+      const datesWrap = el('div', 'field'); datesWrap.appendChild(el('label', null, 'Dates'));
+      const datesInput = document.createElement('input'); datesInput.type = 'text'; datesInput.className = 'field_dates'; datesInput.value = data.dates || '';
+      datesWrap.appendChild(datesInput);
+      entry.appendChild(datesWrap);
+
+      const bulletsWrap = el('div', 'field'); bulletsWrap.appendChild(el('label', null, 'Bullets (one per line)'));
+      const bulletsTa = document.createElement('textarea'); bulletsTa.className = 'field_bullets';
+      bulletsTa.value = (data.bullets || []).join('\n');
+      bulletsWrap.appendChild(bulletsTa);
+      entry.appendChild(bulletsWrap);
+
+      const removeBtn = el('button', 'ghost entry-remove', 'Remove');
+      removeBtn.addEventListener('click', () => entry.remove());
+      entry.appendChild(removeBtn);
+      entriesWrap.appendChild(entry);
+    }
+
+    items.forEach(item => addEntry(item));
+    addBtn.addEventListener('click', () => addEntry({ role: '', organization: '', dates: '', bullets: [] }));
+    return wrap;
+  }
+
+  function collectCV() {
+    const get = id => (document.getElementById(id) || {}).value || '';
+    const cv = {
+      country_notes: document.getElementById('countryNotes').textContent,
+      header: {
+        full_name: get('header_full_name'), tagline: get('header_tagline'),
+        location: get('header_location'), email: get('header_email'), phone: get('header_phone')
+      },
+      summary: get('summary'),
+      education: Array.from(document.querySelectorAll('#education_entries .entry')).map(entry => ({
+        degree: entry.querySelector('.field_degree')?.value || '',
+        institution: entry.querySelector('.field_institution')?.value || '',
+        year: entry.querySelector('.field_year')?.value || '',
+        details: entry.querySelector('.field_details')?.value || ''
+      })),
+      experience: Array.from(document.querySelectorAll('#experience_entries .entry')).map(entry => ({
+        role: entry.querySelector('.field_role')?.value || '',
+        organization: entry.querySelector('.field_organization')?.value || '',
+        dates: entry.querySelector('.field_dates')?.value || '',
+        bullets: (entry.querySelector('.field_bullets')?.value || '').split('\n').filter(Boolean)
+      })),
+      skills: get('skills').split(',').map(s => s.trim()).filter(Boolean),
+      projects: Array.from(document.querySelectorAll('#projects_entries .entry')).map(entry => ({
+        name: entry.querySelector('.field_name')?.value || '',
+        description: entry.querySelector('.field_description')?.value || ''
+      })),
+      extra_section: {
+        title: get('extra_title'),
+        items: get('extra_items').split('\n').filter(Boolean)
+      }
+    };
+    return cv;
+  }
+
+  function cvToText(cv) {
+    let lines = [];
+    lines.push(cv.header.full_name);
+    lines.push([cv.header.tagline, cv.header.location, cv.header.email, cv.header.phone].filter(Boolean).join(' | '));
+    lines.push('');
+    if (cv.summary) { lines.push('SUMMARY'); lines.push(cv.summary); lines.push(''); }
+    if (cv.education.length) {
+      lines.push('EDUCATION');
+      cv.education.forEach(ed => {
+        lines.push(`${ed.degree} — ${ed.institution} (${ed.year})`);
+        if (ed.details) lines.push(ed.details);
+      });
+      lines.push('');
+    }
+    if (cv.experience.length) {
+      lines.push('EXPERIENCE');
+      cv.experience.forEach(ex => {
+        lines.push(`${ex.role} — ${ex.organization} (${ex.dates})`);
+        ex.bullets.forEach(b => lines.push('- ' + b));
+      });
+      lines.push('');
+    }
+    if (cv.skills.length) { lines.push('SKILLS'); lines.push(cv.skills.join(', ')); lines.push(''); }
+    if (cv.projects.length) {
+      lines.push('PROJECTS');
+      cv.projects.forEach(p => { lines.push(p.name); if (p.description) lines.push(p.description); });
+      lines.push('');
+    }
+    if (cv.extra_section.items.length) {
+      lines.push((cv.extra_section.title || 'ADDITIONAL').toUpperCase());
+      cv.extra_section.items.forEach(i => lines.push('- ' + i));
+    }
+    return lines.join('\n');
+  }
+
+  document.getElementById('downloadBtn').addEventListener('click', () => {
+    const cv = collectCV();
+    const text = cvToText(cv);
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (cv.header.full_name || 'cv').replace(/\s+/g, '_') + '_CV.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  document.getElementById('resetLink').addEventListener('click', () => {
+    document.getElementById('results').classList.remove('active');
+    document.getElementById('wizard').classList.add('active');
+    document.getElementById('generateBtn').disabled = false;
+    clearError();
+  });
+</script>
+</body>
+</html>

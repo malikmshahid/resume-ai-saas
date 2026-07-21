@@ -12,6 +12,7 @@ load_dotenv()
 
 from resume_parser import parse_resume
 from ai_analyzer import analyze_resume
+from cv_generator import generate_cv, regenerate_section
 
 app = FastAPI(title="Resume AI Optimizer API", version="1.0.0")
 
@@ -76,6 +77,85 @@ async def analyze(
         "filename": resume_file.filename,
         "analysis": result,
     }
+
+
+@app.post("/generate-cv")
+async def generate_cv_endpoint(
+    purpose: str = Form(...),  # "work" or "study"
+    country: str = Form(...),
+    background: str = Form(...),
+    field_of_study: str = Form(""),
+    intake_year: str = Form(""),
+    intake_month: str = Form(""),
+    target_role: str = Form(""),
+    resume_file: UploadFile = File(None),
+):
+    if purpose not in ("work", "study"):
+        raise HTTPException(status_code=400, detail="purpose must be 'work' or 'study'.")
+
+    if not country.strip():
+        raise HTTPException(status_code=400, detail="Please select a target country.")
+
+    full_background = background or ""
+
+    # If an existing resume was uploaded, parse it and merge with typed background
+    if resume_file is not None and resume_file.filename:
+        if not resume_file.filename.lower().endswith((".pdf", ".docx")):
+            raise HTTPException(
+                status_code=400, detail="Only PDF and DOCX files are supported for upload."
+            )
+        file_bytes = await resume_file.read()
+        try:
+            resume_text = parse_resume(resume_file.filename, file_bytes)
+            full_background = f"{full_background}\n\nEXISTING RESUME CONTENT:\n{resume_text}".strip()
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    if len(full_background.strip()) < 30:
+        raise HTTPException(
+            status_code=400,
+            detail="Please provide more background info (or upload an existing resume) — too little to work with.",
+        )
+
+    try:
+        cv = generate_cv(
+            purpose=purpose,
+            country=country,
+            background=full_background,
+            field_of_study=field_of_study,
+            intake_year=intake_year,
+            intake_month=intake_month,
+            target_role=target_role,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    return {"success": True, "cv": cv}
+
+
+@app.post("/regenerate-section")
+async def regenerate_section_endpoint(
+    section_name: str = Form(...),
+    current_content: str = Form(...),
+    country: str = Form(...),
+    purpose: str = Form(...),
+    instruction: str = Form(""),
+):
+    if not current_content.strip():
+        raise HTTPException(status_code=400, detail="Nothing to regenerate — section is empty.")
+
+    try:
+        improved = regenerate_section(
+            section_name=section_name,
+            current_content=current_content,
+            country=country,
+            purpose=purpose,
+            instruction=instruction,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    return {"success": True, "content": improved}
 
 
 if __name__ == "__main__":
