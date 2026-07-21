@@ -198,13 +198,55 @@
     </div>
 
     <div class="card">
-      <div class="step-label">Step 4 — Your Background</div>
-      <div class="field">
+      <div class="step-label">Step 4 — Mode</div>
+      <div class="choice-row" id="modeRow">
+        <div class="choice-card" data-value="new">
+          <div class="ct">Build New CV</div>
+          <div class="cd">Restructure and tailor everything fresh for the target country/purpose</div>
+        </div>
+        <div class="choice-card" data-value="enhance">
+          <div class="ct">Enhance My Existing CV</div>
+          <div class="cd">Keep the same sections and order as my uploaded resume — just improve the wording</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-label">Step 5 — Style</div>
+      <div class="choice-row" id="styleRow">
+        <div class="choice-card" data-value="simple">
+          <div class="ct">Simple</div>
+          <div class="cd">Minimal wording, short bullets, no jargon</div>
+        </div>
+        <div class="choice-card" data-value="professional">
+          <div class="ct">Professional</div>
+          <div class="cd">Polished, achievement-driven, industry-standard tone</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-label">Step 6 — Length</div>
+      <div class="choice-row" id="pagesRow">
+        <div class="choice-card" data-value="1">
+          <div class="ct">1 Page</div>
+          <div class="cd">Concise — best for most work applications</div>
+        </div>
+        <div class="choice-card" data-value="2">
+          <div class="ct">2 Pages</div>
+          <div class="cd">More room — good for academic/study CVs or senior profiles</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-label">Step 7 — Your Background</div>
+      <div class="field" id="backgroundField">
         <label for="background">Tell us about yourself</label>
         <textarea id="background" placeholder="Paste your existing resume text, or just describe your education, work experience, skills, and projects in your own words..."></textarea>
       </div>
       <div class="field">
-        <label>Or upload an existing resume (optional)</label>
+        <label id="uploadLabel">Or upload an existing resume (optional)</label>
         <div class="dropzone" id="dropzone">
           <input type="file" id="resumeFile" accept=".pdf,.docx" />
           <div id="dzLabel">Drop your PDF or DOCX here, or click to browse</div>
@@ -240,8 +282,39 @@
   const API_BASE_URL = window.SCANPASS_API_URL || "http://localhost:8000";
 
   let selectedPurpose = "";
+  let selectedMode = "new";
+  let selectedStyle = "professional";
+  let selectedPages = "1";
   let currentCV = null;
   let currentCountry = "";
+
+  function setupChoiceRow(rowId, onSelect, preselectValue) {
+    const row = document.getElementById(rowId);
+    row.querySelectorAll('.choice-card').forEach(card => {
+      if (preselectValue && card.dataset.value === preselectValue) card.classList.add('selected');
+      card.addEventListener('click', () => {
+        row.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        onSelect(card.dataset.value);
+      });
+    });
+  }
+
+  setupChoiceRow('modeRow', v => {
+    selectedMode = v;
+    const uploadLabel = document.getElementById('uploadLabel');
+    const bgLabel = document.querySelector('#backgroundField label');
+    if (v === 'enhance') {
+      uploadLabel.textContent = 'Upload your existing resume (required for Enhance mode)';
+      bgLabel.textContent = 'Anything extra you want considered (optional)';
+    } else {
+      uploadLabel.textContent = 'Or upload an existing resume (optional)';
+      bgLabel.textContent = 'Tell us about yourself';
+    }
+  }, 'new');
+
+  setupChoiceRow('styleRow', v => { selectedStyle = v; }, 'professional');
+  setupChoiceRow('pagesRow', v => { selectedPages = v; }, '1');
 
   // Populate intake years (current year to +3)
   const yearSel = document.getElementById('intakeYear');
@@ -253,14 +326,10 @@
   }
 
   // Purpose selection
-  document.querySelectorAll('.choice-card').forEach(card => {
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      selectedPurpose = card.dataset.value;
-      document.getElementById('studyFields').style.display = selectedPurpose === 'study' ? 'block' : 'none';
-      document.getElementById('workFields').style.display = selectedPurpose === 'work' ? 'block' : 'none';
-    });
+  setupChoiceRow('purposeRow', v => {
+    selectedPurpose = v;
+    document.getElementById('studyFields').style.display = v === 'study' ? 'block' : 'none';
+    document.getElementById('workFields').style.display = v === 'work' ? 'block' : 'none';
   });
 
   // Country "Other" toggle
@@ -303,6 +372,10 @@
       showError('Please add some background info, or upload a resume — too little to work with.');
       return;
     }
+    if (selectedMode === 'enhance' && !hasFile) {
+      showError('Enhance mode needs your existing resume uploaded (PDF or DOCX).');
+      return;
+    }
 
     currentCountry = country;
 
@@ -310,6 +383,9 @@
     formData.append('purpose', selectedPurpose);
     formData.append('country', country);
     formData.append('background', background);
+    formData.append('style', selectedStyle);
+    formData.append('target_pages', selectedPages);
+    formData.append('mode', selectedMode);
     if (selectedPurpose === 'study') {
       formData.append('field_of_study', document.getElementById('fieldOfStudy').value.trim());
       formData.append('intake_month', document.getElementById('intakeMonth').value);

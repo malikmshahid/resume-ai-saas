@@ -88,6 +88,9 @@ async def generate_cv_endpoint(
     intake_year: str = Form(""),
     intake_month: str = Form(""),
     target_role: str = Form(""),
+    style: str = Form("professional"),
+    target_pages: str = Form("1"),
+    mode: str = Form("new"),
     resume_file: UploadFile = File(None),
 ):
     if purpose not in ("work", "study"):
@@ -95,6 +98,15 @@ async def generate_cv_endpoint(
 
     if not country.strip():
         raise HTTPException(status_code=400, detail="Please select a target country.")
+
+    if mode not in ("new", "enhance"):
+        raise HTTPException(status_code=400, detail="mode must be 'new' or 'enhance'.")
+
+    if mode == "enhance" and (resume_file is None or not resume_file.filename):
+        raise HTTPException(
+            status_code=400,
+            detail="Enhance mode needs your existing resume uploaded (PDF or DOCX).",
+        )
 
     full_background = background or ""
 
@@ -126,6 +138,9 @@ async def generate_cv_endpoint(
             intake_year=intake_year,
             intake_month=intake_month,
             target_role=target_role,
+            style=style,
+            target_pages=target_pages,
+            mode=mode,
         )
     except RuntimeError as e:
         raise HTTPException(status_code=502, detail=str(e))

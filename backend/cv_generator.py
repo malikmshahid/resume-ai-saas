@@ -68,9 +68,17 @@ def generate_cv(
     intake_year: str = "",
     intake_month: str = "",
     target_role: str = "",
+    style: str = "professional",
+    target_pages: str = "1",
+    mode: str = "new",
 ) -> dict:
     """
     purpose: "work" or "study"
+    style: "simple" or "professional"
+    target_pages: "1" or "2"
+    mode: "new" (build a fresh tailored CV) or "enhance" (keep the original
+          resume's section order/structure, only improve wording, keywords,
+          and consistency — do not restructure or add unrelated sections)
     Returns structured CV dict. Raises RuntimeError on API/parsing failure.
     """
     context_lines = [f"TARGET COUNTRY: {country}", f"PURPOSE: {purpose}"]
@@ -83,6 +91,27 @@ def generate_cv(
         if target_role:
             context_lines.append(f"TARGET ROLE/PLATFORM: {target_role}")
 
+    context_lines.append(f"STYLE: {style} (simple = minimal wording, short bullets, no jargon; "
+                          f"professional = polished, achievement-driven, industry-standard tone)")
+    context_lines.append(f"TARGET LENGTH: approximately {target_pages} page(s) — size the number of "
+                          f"bullets, entries, and detail level to fit this length naturally, don't "
+                          f"pad or cram.")
+
+    if mode == "enhance":
+        context_lines.append(
+            "MODE: ENHANCE EXISTING RESUME. The candidate's background below IS their current "
+            "resume. Keep the SAME section order, the SAME set of sections, and the SAME overall "
+            "structure as the original — do not invent new sections or reorder existing ones. "
+            "Only improve wording, keyword alignment, clarity, and consistency of what's already "
+            "there. If a section (e.g. projects) is absent from the original, leave it empty rather "
+            "than adding one."
+        )
+    else:
+        context_lines.append(
+            "MODE: BUILD NEW. Restructure and tailor the CV fully for the target country and "
+            "purpose, choosing the section order and emphasis that best fits."
+        )
+
     user_message = f"""{chr(10).join(context_lines)}
 
 CANDIDATE BACKGROUND (raw notes or existing resume text):
@@ -90,7 +119,7 @@ CANDIDATE BACKGROUND (raw notes or existing resume text):
 
 ---
 
-Generate the tailored CV as the JSON object specified."""
+Generate the CV as the JSON object specified."""
 
     try:
         response = client.chat.completions.create(
