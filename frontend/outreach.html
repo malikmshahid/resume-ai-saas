@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ScanPass — Professor Outreach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+  :root {
+    --paper: #F6F4EE; --paper-dim: #EDEAE1; --ink: #191D1A; --ink-soft: #4A4F49;
+    --scan: #B8F23D; --scan-dim: #E4F5B8; --flag: #E4483C; --line: #D8D4C6; --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 64px 24px 120px; }
+  header { margin-bottom: 40px; }
+  .eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--scan); border-radius: 50%; }
+  .eyebrow a { color: var(--ink-soft); text-decoration: underline; margin-left: auto; font-size: 11px; }
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 36px; line-height: 1.1; margin-bottom: 16px; }
+  h1 em { font-style: italic; font-weight: 400; }
+  .sub { font-size: 15px; color: var(--ink-soft); max-width: 60ch; line-height: 1.5; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 28px; margin-bottom: 20px; }
+  .step-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 16px; }
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; }
+  input[type=text], select, textarea {
+    width: 100%; border: 1.5px solid var(--line); border-radius: 3px; padding: 12px 14px;
+    font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); background: var(--paper);
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  button.primary { padding: 13px 22px; background: var(--ink); color: var(--paper); border: none; border-radius: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+  button.primary:hover:not(:disabled) { background: #000; }
+  button.primary:disabled { opacity: .5; cursor: not-allowed; }
+  button.ghost { background: transparent; border: 1.5px solid var(--line); color: var(--ink); border-radius: 3px; padding: 8px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+  button.ghost:hover { border-color: var(--ink); }
+  .prof-card { border: 1px solid var(--line); border-radius: 4px; padding: 20px 22px; margin-bottom: 14px; background: var(--card); }
+  .prof-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+  .prof-name { font-weight: 600; font-size: 16px; }
+  .prof-meta { font-size: 13px; color: var(--ink-soft); margin-bottom: 12px; }
+  .prof-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .draft-box { display: none; margin-top: 14px; border-top: 1px solid var(--paper-dim); padding-top: 14px; }
+  .draft-box.active { display: block; }
+  .note-box { background: var(--scan-dim); border-left: 3px solid var(--scan); padding: 12px 16px; font-size: 13px; color: #3B5416; border-radius: 3px; margin-bottom: 24px; }
+  .empty-state { color: var(--ink-soft); font-size: 13px; text-align: center; padding: 20px; }
+  footer { margin-top: 60px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Professor Outreach — Live <a href="builder.html">← Back to CV Builder</a></div>
+    <h1>Reach out,<br><em>the way you'd actually want to be reached.</em></h1>
+    <p class="sub">Add professors you've found yourself (from university directories, faculty pages, or wherever you're researching) — we'll draft a personalized email based on your background. You review and send it yourself, nothing goes out automatically.</p>
+  </header>
+
+  <div class="note-box">We don't scrape or auto-send emails — you find and add the professor's public info, we help you write to them, and you hit send from your own email.</div>
+  <div id="errorBox" class="error-box" style="display:none; background:#FCEBE9; border:1px solid var(--flag); color:var(--flag); padding:14px 16px; border-radius:3px; font-size:13px; margin-bottom:24px;"></div>
+
+  <div class="card">
+    <div class="step-label">Your Background</div>
+    <div class="field">
+      <label for="myBackground">Paste your resume/background (used to personalize every draft)</label>
+      <textarea id="myBackground" placeholder="Paste your resume text or describe your education, research interests, and skills..."></textarea>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="myField">Field of Study</label>
+        <input type="text" id="myField" placeholder="e.g. Computer Science" />
+      </div>
+      <div class="field">
+        <label for="myLevel">Target Degree Level</label>
+        <select id="myLevel">
+          <option value="">Select level...</option>
+          <option>Undergraduate / Bachelor's</option>
+          <option>Master's / MPhil</option>
+          <option>PhD</option>
+          <option>Postdoc</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step-label">Add a Professor</div>
+    <div class="row2">
+      <div class="field">
+        <label for="profName">Professor's Name</label>
+        <input type="text" id="profName" placeholder="e.g. Dr. Jane Smith" />
+      </div>
+      <div class="field">
+        <label for="profUni">University</label>
+        <input type="text" id="profUni" placeholder="e.g. University of Toronto" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="profArea">Their Research Area / Interest</label>
+      <input type="text" id="profArea" placeholder="e.g. Applied machine learning for cybersecurity" />
+    </div>
+    <div class="field">
+      <label for="profEmail">Their Email (for your reference — we never send it for you)</label>
+      <input type="text" id="profEmail" placeholder="professor@university.edu" />
+    </div>
+    <div class="field">
+      <label for="profNotes">Anything specific you want mentioned (optional)</label>
+      <textarea id="profNotes" style="min-height:60px;" placeholder="e.g. mention their recent paper on X, or that you're applying for Fall intake"></textarea>
+    </div>
+    <button class="primary" id="addProfBtn">+ Add Professor</button>
+  </div>
+
+  <div class="step-label" style="margin-bottom:14px;">Your List</div>
+  <div id="profList"></div>
+  <div class="empty-state" id="emptyState">No professors added yet.</div>
+
+  <footer>SCANPASS · PROFESSOR OUTREACH</footer>
+</div>
+
+<script>
+  const API_BASE_URL = window.SCANPASS_API_URL || "http://localhost:8000";
+  let professors = [];
+
+  // Prefill from CV Builder if available
+  try {
+    const saved = localStorage.getItem('scanpass_background');
+    if (saved) document.getElementById('myBackground').value = saved;
+    const savedField = localStorage.getItem('scanpass_field');
+    if (savedField) document.getElementById('myField').value = savedField;
+  } catch (e) {}
+
+  document.getElementById('myBackground').addEventListener('input', (e) => {
+    try { localStorage.setItem('scanpass_background', e.target.value); } catch (err) {}
+  });
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function clearError() { document.getElementById('errorBox').style.display = 'none'; }
+
+  document.getElementById('addProfBtn').addEventListener('click', () => {
+    clearError();
+    const name = document.getElementById('profName').value.trim();
+    const uni = document.getElementById('profUni').value.trim();
+    const area = document.getElementById('profArea').value.trim();
+    const email = document.getElementById('profEmail').value.trim();
+    const notes = document.getElementById('profNotes').value.trim();
+
+    if (!name || !uni) { showError('Please add at least the professor\'s name and university.'); return; }
+
+    professors.push({ id: Date.now(), name, uni, area, email, notes, draft: null });
+    document.getElementById('profName').value = '';
+    document.getElementById('profUni').value = '';
+    document.getElementById('profArea').value = '';
+    document.getElementById('profEmail').value = '';
+    document.getElementById('profNotes').value = '';
+    renderList();
+  });
+
+  function renderList() {
+    const list = document.getElementById('profList');
+    const empty = document.getElementById('emptyState');
+    list.innerHTML = '';
+    empty.style.display = professors.length ? 'none' : 'block';
+
+    professors.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'prof-card';
+
+      const head = document.createElement('div');
+      head.className = 'prof-head';
+      const nameEl = document.createElement('div');
+      nameEl.className = 'prof-name';
+      nameEl.textContent = p.name;
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'ghost';
+      removeBtn.textContent = 'Remove';
+      removeBtn.addEventListener('click', () => {
+        professors = professors.filter(x => x.id !== p.id);
+        renderList();
+      });
+      head.appendChild(nameEl);
+      head.appendChild(removeBtn);
+      card.appendChild(head);
+
+      const meta = document.createElement('div');
+      meta.className = 'prof-meta';
+      meta.textContent = [p.uni, p.area, p.email].filter(Boolean).join(' · ');
+      card.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'prof-actions';
+      const draftBtn = document.createElement('button');
+      draftBtn.className = 'primary';
+      draftBtn.textContent = 'Draft Email with AI';
+      actions.appendChild(draftBtn);
+      card.appendChild(actions);
+
+      const draftBox = document.createElement('div');
+      draftBox.className = 'draft-box';
+      card.appendChild(draftBox);
+
+      draftBtn.addEventListener('click', async () => {
+        clearError();
+        const background = document.getElementById('myBackground').value.trim();
+        if (background.length < 20) { showError('Please add your background first (above).'); return; }
+
+        draftBtn.disabled = true;
+        draftBtn.textContent = 'Drafting...';
+        try {
+          const formData = new FormData();
+          formData.append('professor_name', p.name);
+          formData.append('university', p.uni);
+          formData.append('research_area', p.area);
+          formData.append('candidate_background', background);
+          formData.append('field_of_study', document.getElementById('myField').value.trim());
+          formData.append('academic_level', document.getElementById('myLevel').value);
+          formData.append('extra_notes', p.notes);
+
+          const res = await fetch(`${API_BASE_URL}/draft-outreach-email`, { method: 'POST', body: formData });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Failed to draft email.');
+
+          p.draft = data.draft;
+          renderDraft(draftBox, p);
+          draftBox.classList.add('active');
+        } catch (err) {
+          showError(err.message || 'Failed to draft email.');
+        } finally {
+          draftBtn.disabled = false;
+          draftBtn.textContent = 'Regenerate Draft';
+        }
+      });
+
+      if (p.draft) {
+        renderDraft(draftBox, p);
+        draftBox.classList.add('active');
+        draftBtn.textContent = 'Regenerate Draft';
+      }
+
+      list.appendChild(card);
+    });
+  }
+
+  function renderDraft(box, p) {
+    box.innerHTML = '';
+    const subjField = document.createElement('div');
+    subjField.className = 'field';
+    subjField.innerHTML = '<label>Subject</label>';
+    const subjInput = document.createElement('input');
+    subjInput.type = 'text';
+    subjInput.value = p.draft.subject;
+    subjField.appendChild(subjInput);
+    box.appendChild(subjField);
+
+    const bodyField = document.createElement('div');
+    bodyField.className = 'field';
+    bodyField.innerHTML = '<label>Body (edit freely before sending)</label>';
+    const bodyTa = document.createElement('textarea');
+    bodyTa.style.minHeight = '180px';
+    bodyTa.value = p.draft.body;
+    bodyField.appendChild(bodyTa);
+    box.appendChild(bodyField);
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'prof-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'ghost';
+    copyBtn.textContent = 'Copy';
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(`Subject: ${subjInput.value}\n\n${bodyTa.value}`);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+    });
+    btnRow.appendChild(copyBtn);
+
+    const mailBtn = document.createElement('a');
+    mailBtn.className = 'ghost';
+    mailBtn.textContent = 'Open in Email Client →';
+    mailBtn.style.textDecoration = 'none';
+    mailBtn.style.display = 'inline-block';
+    const updateMailto = () => {
+      const to = encodeURIComponent(p.email || '');
+      const subj = encodeURIComponent(subjInput.value);
+      const body = encodeURIComponent(bodyTa.value);
+      mailBtn.href = `mailto:${to}?subject=${subj}&body=${body}`;
+    };
+    updateMailto();
+    subjInput.addEventListener('input', updateMailto);
+    bodyTa.addEventListener('input', updateMailto);
+    btnRow.appendChild(mailBtn);
+
+    box.appendChild(btnRow);
+  }
+</script>
+</body>
+</html>

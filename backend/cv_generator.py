@@ -38,7 +38,12 @@ commentary. The JSON must follow this exact schema:
   "projects": [
     {"name": "...", "description": "..."}
   ],
-  "extra_section": {"title": "<e.g. 'Research Interests' or 'Certifications'>", "items": ["...", "..."]}
+  "extra_section": {"title": "<e.g. 'Research Interests' or 'Certifications'>", "items": ["...", "..."]},
+  "platform_recommendation": {
+    "platform": "<e.g. 'Upwork', 'LinkedIn', 'Fiverr', 'Company career pages', or 'null' if purpose is study>",
+    "reasoning": "<1-2 sentences on why this platform fits their skills/target role>",
+    "profile_tips": ["<short actionable tip 1>", "<short actionable tip 2>", "<short actionable tip 3>"]
+  }
 }
 
 Rules:
@@ -51,6 +56,11 @@ companies, degrees, dates, or metrics that weren't mentioned. Where a real metri
 missing but would strengthen a bullet, use a bracketed placeholder like [X%] instead \
 of inventing a number.
 - Keep bullets action-oriented and concise.
+- If purpose is "work", fill "platform_recommendation" with a real, specific platform \
+(e.g. a freelancing platform like Upwork/Fiverr, a job board like LinkedIn, or "Company \
+career pages" for corporate roles) that best fits the candidate's actual skills and the \
+target role — base it on their background, not a generic guess. If purpose is "study", \
+set platform_recommendation.platform to null and leave reasoning/profile_tips empty.
 - Return ONLY the JSON object, nothing else."""
 
 
@@ -71,6 +81,7 @@ def generate_cv(
     style: str = "professional",
     target_pages: str = "1",
     mode: str = "new",
+    academic_level: str = "",
 ) -> dict:
     """
     purpose: "work" or "study"
@@ -83,6 +94,8 @@ def generate_cv(
     """
     context_lines = [f"TARGET COUNTRY: {country}", f"PURPOSE: {purpose}"]
     if purpose == "study":
+        if academic_level:
+            context_lines.append(f"APPLYING FOR DEGREE LEVEL: {academic_level}")
         if field_of_study:
             context_lines.append(f"FIELD OF STUDY: {field_of_study}")
         if intake_year or intake_month:

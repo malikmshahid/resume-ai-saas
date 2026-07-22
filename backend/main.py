@@ -13,6 +13,7 @@ load_dotenv()
 from resume_parser import parse_resume
 from ai_analyzer import analyze_resume
 from cv_generator import generate_cv, regenerate_section
+from outreach_generator import draft_outreach_email
 
 app = FastAPI(title="Resume AI Optimizer API", version="1.0.0")
 
@@ -87,6 +88,7 @@ async def generate_cv_endpoint(
     field_of_study: str = Form(""),
     intake_year: str = Form(""),
     intake_month: str = Form(""),
+    academic_level: str = Form(""),
     target_role: str = Form(""),
     style: str = Form("professional"),
     target_pages: str = Form("1"),
@@ -137,6 +139,7 @@ async def generate_cv_endpoint(
             field_of_study=field_of_study,
             intake_year=intake_year,
             intake_month=intake_month,
+            academic_level=academic_level,
             target_role=target_role,
             style=style,
             target_pages=target_pages,
@@ -171,6 +174,37 @@ async def regenerate_section_endpoint(
         raise HTTPException(status_code=502, detail=str(e))
 
     return {"success": True, "content": improved}
+
+
+@app.post("/draft-outreach-email")
+async def draft_outreach_email_endpoint(
+    professor_name: str = Form(...),
+    university: str = Form(...),
+    research_area: str = Form(""),
+    candidate_background: str = Form(...),
+    field_of_study: str = Form(""),
+    academic_level: str = Form(""),
+    extra_notes: str = Form(""),
+):
+    if not professor_name.strip() or not university.strip():
+        raise HTTPException(status_code=400, detail="Professor name and university are required.")
+    if len(candidate_background.strip()) < 20:
+        raise HTTPException(status_code=400, detail="Please provide some background about yourself first.")
+
+    try:
+        draft = draft_outreach_email(
+            professor_name=professor_name,
+            university=university,
+            research_area=research_area,
+            candidate_background=candidate_background,
+            field_of_study=field_of_study,
+            academic_level=academic_level,
+            extra_notes=extra_notes,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    return {"success": True, "draft": draft}
 
 
 if __name__ == "__main__":
