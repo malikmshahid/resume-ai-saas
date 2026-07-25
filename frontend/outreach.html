@@ -68,6 +68,13 @@
       <label for="myBackground">Paste your resume/background (used to personalize every draft)</label>
       <textarea id="myBackground" placeholder="Paste your resume text or describe your education, research interests, and skills..."></textarea>
     </div>
+    <div class="field">
+      <label>Or upload your CV/resume</label>
+      <div class="dropzone" id="dropzone" style="border: 1.5px dashed var(--line); border-radius: 3px; padding: 18px; text-align: center; cursor: pointer; position: relative; font-size: 13px; color: var(--ink-soft);">
+        <input type="file" id="resumeFile" accept=".pdf,.docx" style="position:absolute; inset:0; opacity:0; cursor:pointer;" />
+        <div id="dzLabel">Drop your PDF or DOCX here, or click to browse</div>
+      </div>
+    </div>
     <div class="row2">
       <div class="field">
         <label for="myField">Field of Study</label>
@@ -84,6 +91,17 @@
         </select>
       </div>
     </div>
+    <div class="field">
+      <label for="myCountry">Target Country</label>
+      <input type="text" id="myCountry" placeholder="e.g. Germany, Canada, United States..." />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step-label">Find Professors</div>
+    <p style="font-size:13px; color:var(--ink-soft); margin-bottom:14px;">Searches public faculty pages matching your field and country. Review each result yourself and confirm the real contact info before adding — nothing is auto-verified.</p>
+    <button class="primary" id="findProfBtn">Search Public Faculty Pages</button>
+    <div id="suggestResults" style="margin-top:16px;"></div>
   </div>
 
   <div class="card">
@@ -123,6 +141,88 @@
 <script>
   const API_BASE_URL = window.SCANPASS_API_URL || "http://localhost:8000";
   let professors = [];
+
+  // CV upload -> parse -> fill background
+  const resumeFileInput = document.getElementById('resumeFile');
+  const dzLabel = document.getElementById('dzLabel');
+  resumeFileInput.addEventListener('change', async () => {
+    if (!resumeFileInput.files.length) return;
+    const file = resumeFileInput.files[0];
+    dzLabel.textContent = `Parsing ${file.name}...`;
+    try {
+      const formData = new FormData();
+      formData.append('resume_file', file);
+      const res = await fetch(`${API_BASE_URL}/parse-resume-only`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to parse file.');
+      document.getElementById('myBackground').value = data.text;
+      try { localStorage.setItem('scanpass_background', data.text); } catch (e) {}
+      dzLabel.textContent = `Loaded: ${file.name}`;
+    } catch (err) {
+      dzLabel.textContent = 'Drop your PDF or DOCX here, or click to browse';
+      showError(err.message || 'Failed to parse resume.');
+    }
+  });
+
+  // Find Professors
+  document.getElementById('findProfBtn').addEventListener('click', async () => {
+    clearError();
+    const field = document.getElementById('myField').value.trim();
+    const country = document.getElementById('myCountry').value.trim();
+    const level = document.getElementById('myLevel').value;
+    if (!field || !country) { showError('Please fill in Field of Study and Target Country first.'); return; }
+
+    const btn = document.getElementById('findProfBtn');
+    const resultsBox = document.getElementById('suggestResults');
+    btn.disabled = true;
+    btn.textContent = 'Searching...';
+    resultsBox.innerHTML = '';
+
+    try {
+      const formData = new FormData();
+      formData.append('field_of_study', field);
+      formData.append('country', country);
+      formData.append('academic_level', level);
+      const res = await fetch(`${API_BASE_URL}/suggest-professors`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Search failed.');
+
+      data.results.forEach(r => {
+        const card = document.createElement('div');
+        card.className = 'prof-card';
+        const titleEl = document.createElement('div');
+        titleEl.className = 'prof-name';
+        titleEl.style.fontSize = '14px';
+        titleEl.textContent = r.title;
+        card.appendChild(titleEl);
+        const snippetEl = document.createElement('div');
+        snippetEl.className = 'prof-meta';
+        snippetEl.textContent = r.snippet;
+        card.appendChild(snippetEl);
+        const linkEl = document.createElement('a');
+        linkEl.href = r.link; linkEl.target = '_blank'; linkEl.rel = 'noopener';
+        linkEl.textContent = 'Open page →';
+        linkEl.style.fontSize = '12px';
+        card.appendChild(linkEl);
+        const useBtn = document.createElement('button');
+        useBtn.className = 'ghost';
+        useBtn.textContent = 'Use This — Fill Add-Professor Form';
+        useBtn.style.marginLeft = '12px';
+        useBtn.addEventListener('click', () => {
+          document.getElementById('profName').value = r.title.split(/[-|–]/)[0].trim();
+          document.getElementById('profNotes').value = `Found via: ${r.link}\n${r.snippet}`;
+          document.getElementById('profName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        card.appendChild(useBtn);
+        resultsBox.appendChild(card);
+      });
+    } catch (err) {
+      showError(err.message || 'Search failed.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Search Public Faculty Pages';
+    }
+  });
 
   // Prefill from CV Builder if available
   try {
