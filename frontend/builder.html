@@ -267,7 +267,24 @@
     <div class="top-actions">
       <button class="ghost" id="downloadBtn">Download as .txt</button>
       <button class="ghost" id="printBtn">Print / Save as PDF</button>
+      <button class="ghost" id="coverLetterBtn">Generate Cover Letter</button>
       <a class="ghost" id="outreachLink" href="outreach.html" style="display:none; text-decoration:none;">Find & Email Professors →</a>
+    </div>
+    <div class="card" id="coverLetterCard" style="display:none;">
+      <div class="step-label">Cover Letter</div>
+      <div class="field">
+        <label for="companyOrInstitution">Target Company / Institution Name (optional but recommended)</label>
+        <input type="text" id="companyOrInstitution" placeholder="e.g. Google, or University of Toronto" />
+      </div>
+      <button class="ghost" id="generateLetterBtn">Generate</button>
+      <div class="field" id="letterOutputField" style="display:none; margin-top:16px;">
+        <label>Cover Letter (editable)</label>
+        <textarea id="letterOutput" style="min-height:320px;"></textarea>
+        <div style="margin-top:10px; display:flex; gap:8px;">
+          <button class="ghost" id="copyLetterBtn">Copy</button>
+          <button class="ghost" id="downloadLetterBtn">Download as .txt</button>
+        </div>
+      </div>
     </div>
     <div class="note-box" id="countryNotes"></div>
     <div class="note-box" id="platformRecommendation" style="display:none; background: var(--paper-dim); border-left-color: var(--ink);"></div>
@@ -710,6 +727,61 @@
   });
 
   document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  document.getElementById('coverLetterBtn').addEventListener('click', () => {
+    const card = document.getElementById('coverLetterCard');
+    card.style.display = card.style.display === 'none' ? 'block' : 'none';
+  });
+
+  document.getElementById('generateLetterBtn').addEventListener('click', async () => {
+    clearError();
+    const background = document.getElementById('background').value.trim();
+    if (background.length < 20) { showError('Please make sure your background is filled in above.'); return; }
+
+    const btn = document.getElementById('generateLetterBtn');
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+    try {
+      const formData = new FormData();
+      formData.append('purpose', selectedPurpose);
+      formData.append('country', currentCountry);
+      formData.append('background', background);
+      formData.append('company_or_institution', document.getElementById('companyOrInstitution').value.trim());
+      if (selectedPurpose === 'work') {
+        formData.append('target_role', document.getElementById('targetRole').value.trim());
+      } else {
+        formData.append('field_of_study', document.getElementById('fieldOfStudy').value.trim());
+      }
+      const res = await fetch(`${API_BASE_URL}/generate-cover-letter`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to generate cover letter.');
+      document.getElementById('letterOutput').value = data.letter;
+      document.getElementById('letterOutputField').style.display = 'block';
+    } catch (err) {
+      showError(err.message || 'Failed to generate cover letter.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate';
+    }
+  });
+
+  document.getElementById('copyLetterBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(document.getElementById('letterOutput').value);
+    const btn = document.getElementById('copyLetterBtn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  });
+
+  document.getElementById('downloadLetterBtn').addEventListener('click', () => {
+    const text = document.getElementById('letterOutput').value;
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cover_letter.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
 
   document.getElementById('resetLink').addEventListener('click', () => {
     document.getElementById('results').classList.remove('active');

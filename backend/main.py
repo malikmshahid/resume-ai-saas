@@ -4,9 +4,11 @@ Endpoints:
   POST /analyze  -> upload resume file + job description, get AI analysis
   GET  /health   -> health check
 """
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
+import os
+from datetime import date
 
 load_dotenv()
 
@@ -15,8 +17,31 @@ from ai_analyzer import analyze_resume
 from cv_generator import generate_cv, regenerate_section
 from outreach_generator import draft_outreach_email
 from professor_finder import suggest_professors
+from cover_letter_generator import generate_cover_letter
 
 app = FastAPI(title="Resume AI Optimizer API", version="1.0.0")
+
+# --- Simple in-memory daily usage limiter (per IP) ---
+# NOTE: resets when the server restarts and doesn't share state across
+# multiple instances. Good enough as a first cost-control safeguard;
+# swap for a persistent store (Redis/Postgres) once traffic grows.
+DAILY_FREE_LIMIT = int(os.environ.get("DAILY_FREE_LIMIT", "5"))
+_usage_log: dict[str, dict[str, int]] = {}
+
+
+def check_rate_limit(request: Request):
+    ip = request.client.host if request.client else "unknown"
+    today = date.today().isoformat()
+    day_bucket = _usage_log.setdefault(ip, {})
+    used = day_bucket.get(today, 0)
+    if used >= DAILY_FREE_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Free daily limit of {DAILY_FREE_LIMIT} AI actions reached for today. Please try again tomorrow.",
+        )
+    day_bucket[today] = used + 1
+    # keep the log from growing forever — drop old dates for this ip
+    _usage_log[ip] = {today: day_bucket[today]}
 
 # Allow frontend (any origin for now - lock down to specific domain before production)
 app.add_middleware(
@@ -38,9 +63,11 @@ def health_check():
 
 @app.post("/analyze")
 async def analyze(
+    request: Request,
     resume_file: UploadFile = File(...),
     job_description: str = Form(...),
 ):
+    check_rate_limit(request)
     # --- Validate inputs ---
     if not job_description or len(job_description.strip()) < 30:
         raise HTTPException(
@@ -83,6 +110,7 @@ async def analyze(
 
 @app.post("/generate-cv")
 async def generate_cv_endpoint(
+    request: Request,
     purpose: str = Form(...),  # "work" or "study"
     country: str = Form(...),
     background: str = Form(...),
@@ -96,6 +124,7 @@ async def generate_cv_endpoint(
     mode: str = Form("new"),
     resume_file: UploadFile = File(None),
 ):
+    check_rate_limit(request)
     if purpose not in ("work", "study"):
         raise HTTPException(status_code=400, detail="purpose must be 'work' or 'study'.")
 
@@ -154,12 +183,14 @@ async def generate_cv_endpoint(
 
 @app.post("/regenerate-section")
 async def regenerate_section_endpoint(
+    request: Request,
     section_name: str = Form(...),
     current_content: str = Form(...),
     country: str = Form(...),
     purpose: str = Form(...),
     instruction: str = Form(""),
 ):
+    check_rate_limit(request)
     if not current_content.strip():
         raise HTTPException(status_code=400, detail="Nothing to regenerate — section is empty.")
 
@@ -191,6 +222,7 @@ async def parse_resume_only_endpoint(resume_file: UploadFile = File(...)):
 
 @app.post("/draft-outreach-email")
 async def draft_outreach_email_endpoint(
+    request: Request,
     professor_name: str = Form(...),
     university: str = Form(...),
     research_area: str = Form(""),
@@ -199,6 +231,7 @@ async def draft_outreach_email_endpoint(
     academic_level: str = Form(""),
     extra_notes: str = Form(""),
 ):
+    check_rate_limit(request)
     if not professor_name.strip() or not university.strip():
         raise HTTPException(status_code=400, detail="Professor name and university are required.")
     if len(candidate_background.strip()) < 20:
@@ -222,15 +255,44 @@ async def draft_outreach_email_endpoint(
 
 @app.post("/suggest-professors")
 async def suggest_professors_endpoint(
+    request: Request,
     field_of_study: str = Form(...),
     country: str = Form(...),
     academic_level: str = Form(""),
 ):
+    check_rate_limit(request)
     try:
         results = suggest_professors(field_of_study, country, academic_level)
     except RuntimeError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return {"success": True, "results": results}
+
+
+@app.post("/generate-cover-letter")
+async def generate_cover_letter_endpoint(
+    request: Request,
+    purpose: str = Form(...),
+    country: str = Form(...),
+    background: str = Form(...),
+    target_role: str = Form(""),
+    company_or_institution: str = Form(""),
+    field_of_study: str = Form(""),
+):
+    check_rate_limit(request)
+    if len(background.strip()) < 20:
+        raise HTTPException(status_code=400, detail="Please provide some background first.")
+    try:
+        letter = generate_cover_letter(
+            purpose=purpose,
+            country=country,
+            background=background,
+            target_role=target_role,
+            company_or_institution=company_or_institution,
+            field_of_study=field_of_study,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    return {"success": True, "letter": letter}
 
 
 if __name__ == "__main__":
