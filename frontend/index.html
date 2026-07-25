@@ -3,563 +3,118 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ScanPass — ATS Resume Scanner</title>
+<title>ScanPass — Your Career, Handled by AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="config.js"></script>
 <style>
   :root {
-    --paper: #F6F4EE;
-    --paper-dim: #EDEAE1;
-    --ink: #191D1A;
-    --ink-soft: #4A4F49;
-    --scan: #B8F23D;
-    --scan-dim: #E4F5B8;
-    --flag: #E4483C;
-    --line: #D8D4C6;
-    --card: #FFFFFF;
+    --paper: #F6F4EE; --paper-dim: #EDEAE1; --ink: #191D1A; --ink-soft: #4A4F49;
+    --scan: #B8F23D; --scan-dim: #E4F5B8; --flag: #E4483C; --line: #D8D4C6; --card: #FFFFFF;
   }
-
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 72px 24px 100px; }
 
-  body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'Inter', sans-serif;
-    min-height: 100vh;
-    -webkit-font-smoothing: antialiased;
-  }
+  .eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--scan); border-radius: 50%; }
 
-  .wrap {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 64px 24px 120px;
-  }
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 52px; line-height: 1.05; margin-bottom: 20px; letter-spacing: -0.01em; }
+  h1 em { font-style: italic; font-weight: 400; }
+  .sub { font-size: 17px; color: var(--ink-soft); max-width: 62ch; line-height: 1.6; margin-bottom: 56px; }
 
-  /* ---------- Header ---------- */
-  header {
-    margin-bottom: 56px;
-  }
+  .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 56px; }
+  @media (max-width: 760px) { .tools { grid-template-columns: 1fr; } }
 
-  .eyebrow {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 20px;
+  .tool-card {
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 6px;
+    padding: 28px 24px; text-decoration: none; color: var(--ink); display: flex; flex-direction: column;
+    transition: border-color .15s ease, transform .15s ease; position: relative; overflow: hidden;
   }
+  .tool-card:hover { border-color: var(--ink); transform: translateY(-2px); }
+  .tool-num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); margin-bottom: 18px; }
+  .tool-title { font-family: 'Fraunces', serif; font-weight: 600; font-size: 22px; margin-bottom: 10px; line-height: 1.2; }
+  .tool-desc { font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; flex-grow: 1; }
+  .tool-cta { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 20px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 6px; height: 6px; background: var(--scan); border-radius: 50%; }
 
-  .eyebrow::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    background: var(--scan);
-    border-radius: 50%;
-    box-shadow: 0 0 0 3px var(--scan-dim);
-  }
+  .strip { display: flex; gap: 40px; padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 56px; flex-wrap: wrap; }
+  .strip-item { flex: 1; min-width: 200px; }
+  .strip-num { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 600; color: var(--ink); }
+  .strip-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-top: 4px; }
 
-  h1 {
-    font-family: 'Fraunces', serif;
-    font-weight: 600;
-    font-size: clamp(36px, 6vw, 52px);
-    line-height: 1.05;
-    letter-spacing: -0.01em;
-    margin-bottom: 18px;
-  }
+  .how { margin-bottom: 20px; }
+  .how h2 { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 600; margin-bottom: 20px; }
+  .steps { display: flex; flex-direction: column; gap: 14px; }
+  .step { display: flex; gap: 16px; align-items: flex-start; }
+  .step-marker { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-text { font-size: 14px; color: var(--ink-soft); line-height: 1.6; padding-top: 3px; }
+  .step-text strong { color: var(--ink); }
 
-  h1 em {
-    font-style: italic;
-    color: var(--ink-soft);
-  }
-
-  .sub {
-    font-size: 16px;
-    color: var(--ink-soft);
-    max-width: 50ch;
-    line-height: 1.55;
-  }
-
-  /* ---------- Form Card ---------- */
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 36px;
-    margin-bottom: 24px;
-  }
-
-  .field { margin-bottom: 26px; }
-  .field:last-child { margin-bottom: 0; }
-
-  label {
-    display: block;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-    margin-bottom: 10px;
-  }
-
-  textarea {
-    width: 100%;
-    min-height: 140px;
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-    line-height: 1.5;
-    resize: vertical;
-    background: var(--paper);
-    color: var(--ink);
-  }
-  textarea:focus, .dropzone:focus-within {
-    outline: none;
-    border-color: var(--ink);
-  }
-
-  .dropzone {
-    border: 1.5px dashed var(--line);
-    border-radius: 3px;
-    padding: 28px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
-    position: relative;
-  }
-  .dropzone:hover { border-color: var(--ink-soft); background: var(--paper); }
-  .dropzone.has-file { border-color: var(--scan); background: var(--scan-dim); }
-  .dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-
-  .dz-label {
-    font-size: 14px;
-    color: var(--ink-soft);
-  }
-  .dz-filename {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 13px;
-    color: var(--ink);
-    margin-top: 6px;
-  }
-
-  button.primary {
-    width: 100%;
-    padding: 16px;
-    background: var(--ink);
-    color: var(--paper);
-    border: none;
-    border-radius: 3px;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 13px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-    margin-top: 28px;
-    transition: background 0.15s ease;
-  }
-  button.primary:hover:not(:disabled) { background: #000; }
-  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .error-box {
-    background: #FCEBE9;
-    border: 1px solid var(--flag);
-    color: var(--flag);
-    padding: 14px 16px;
-    border-radius: 3px;
-    font-size: 13px;
-    margin-bottom: 24px;
-  }
-
-  /* ---------- Scanning state ---------- */
-  .scanning {
-    display: none;
-    padding: 40px 36px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    position: relative;
-    overflow: hidden;
-    margin-bottom: 24px;
-  }
-  .scanning.active { display: block; }
-
-  .scan-beam {
-    position: absolute;
-    left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--scan), transparent);
-    box-shadow: 0 0 12px 2px var(--scan);
-    animation: sweep 1.8s ease-in-out infinite;
-  }
-  @keyframes sweep {
-    0% { top: 0%; }
-    50% { top: 100%; }
-    100% { top: 0%; }
-  }
-
-  .scan-log {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 13px;
-    color: var(--ink-soft);
-    line-height: 2;
-  }
-  .scan-log .done { color: var(--ink); }
-  .scan-log .done::before { content: "✓  "; color: var(--scan); font-weight: 600; }
-  .scan-log .pending::before { content: "·  "; }
-
-  /* ---------- Results ---------- */
-  .results { display: none; }
-  .results.active { display: block; }
-
-  .score-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 20px;
-    padding: 32px 36px;
-    background: var(--ink);
-    color: var(--paper);
-    border-radius: 4px;
-    margin-bottom: 24px;
-  }
-  .score-num {
-    font-family: 'Fraunces', serif;
-    font-weight: 700;
-    font-size: 64px;
-    line-height: 1;
-  }
-  .score-meta { padding-bottom: 6px; }
-  .score-label {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--scan);
-    margin-bottom: 6px;
-  }
-  .score-verdict { font-size: 14px; color: #D8D4C6; max-width: 42ch; }
-
-  .section {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 28px 32px;
-    margin-bottom: 20px;
-  }
-  .section h3 {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-    margin-bottom: 16px;
-  }
-
-  .keyword-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .kw {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    padding: 5px 12px;
-    border-radius: 20px;
-  }
-  .kw.matched { background: var(--scan-dim); color: #4A6B1A; border: 1px solid var(--scan); }
-  .kw.missing { background: #FCEBE9; color: var(--flag); border: 1px solid #F2A8A0; }
-
-  .issue-list, .suggestion-list { list-style: none; }
-  .issue-list li, .suggestion-list li {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--paper-dim);
-    font-size: 14px;
-    line-height: 1.5;
-    padding-left: 20px;
-    position: relative;
-  }
-  .issue-list li:last-child, .suggestion-list li:last-child { border-bottom: none; }
-  .issue-list li::before { content: "!"; position: absolute; left: 0; color: var(--flag); font-weight: 700; }
-  .suggestion-list li::before { content: "→"; position: absolute; left: 0; color: var(--ink-soft); }
-
-  .feedback-block { margin-bottom: 18px; }
-  .feedback-block:last-child { margin-bottom: 0; }
-  .feedback-block .fb-title {
-    font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--ink);
-  }
-  .feedback-block .fb-text { font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
-
-  .bullet-pair { margin-bottom: 20px; }
-  .bullet-pair:last-child { margin-bottom: 0; }
-  .bullet-tag {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-  .bullet-original { font-size: 13px; color: var(--ink-soft); text-decoration: line-through; margin-bottom: 6px; }
-  .bullet-improved { font-size: 14px; color: var(--ink); background: var(--scan-dim); padding: 10px 14px; border-radius: 3px; border-left: 3px solid var(--scan); }
-
-  .reset-link {
-    display: inline-block;
-    margin-top: 8px;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    color: var(--ink-soft);
-    cursor: pointer;
-    text-decoration: underline;
-  }
-
-  footer {
-    margin-top: 60px;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    color: var(--ink-soft);
-    text-align: center;
-  }
+  footer { margin-top: 64px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); text-align: center; }
 </style>
 </head>
 <body>
-
 <div class="wrap">
 
-  <header>
-    <div class="eyebrow">ATS Scanner — Live <a href="builder.html" style="color: var(--ink-soft); text-decoration: underline; margin-left: auto; font-size: 11px;">CV Builder →</a></div>
-    <h1>Will your resume<br><em>pass the scan?</em></h1>
-    <p class="sub">Most resumes never reach a human. Paste the job post, drop your resume, and see exactly what the applicant tracking system sees — before you hit submit.</p>
-  </header>
+  <div class="eyebrow">ScanPass — Live</div>
+  <h1>Your career,<br><em>handled by AI.</em></h1>
+  <p class="sub">Three tools that work together: check if your resume survives the applicant tracking system, build one tailored to wherever you're headed, and reach the people who can actually open the door.</p>
 
-  <div id="errorBox" class="error-box" style="display:none;"></div>
+  <div class="tools">
+    <a href="scanner.html" class="tool-card">
+      <div class="tool-num">01</div>
+      <div class="tool-title">ATS Scanner</div>
+      <div class="tool-desc">Paste a job post and drop your resume — see exactly what the applicant tracking system sees, before you hit submit. Match score, keyword gaps, and rewritten bullets.</div>
+      <div class="tool-cta"><span class="dot"></span> Scan a resume</div>
+    </a>
+    <a href="builder.html" class="tool-card">
+      <div class="tool-num">02</div>
+      <div class="tool-title">CV Builder</div>
+      <div class="tool-desc">Pick a country and a purpose — work or study — and get a CV shaped to what that process actually expects. Fully editable, with AI regeneration per section.</div>
+      <div class="tool-cta"><span class="dot"></span> Build a CV</div>
+    </a>
+    <a href="outreach.html" class="tool-card">
+      <div class="tool-num">03</div>
+      <div class="tool-title">Professor Outreach</div>
+      <div class="tool-desc">Add professors you've found through your own research, and get a personalized email drafted around your background and their work. You review, you send.</div>
+      <div class="tool-cta"><span class="dot"></span> Draft an email</div>
+    </a>
+  </div>
 
-  <!-- FORM -->
-  <div id="formCard" class="card">
-    <div class="field">
-      <label for="jd">Job Description</label>
-      <textarea id="jd" placeholder="Paste the full job posting here..."></textarea>
+  <div class="strip">
+    <div class="strip-item">
+      <div class="strip-num">3</div>
+      <div class="strip-label">Tools, one flow</div>
     </div>
-    <div class="field">
-      <label>Resume File</label>
-      <div class="dropzone" id="dropzone">
-        <input type="file" id="resumeFile" accept=".pdf,.docx" />
-        <div class="dz-label" id="dzLabel">Drop your PDF or DOCX here, or click to browse</div>
-        <div class="dz-filename" id="dzFilename"></div>
+    <div class="strip-item">
+      <div class="strip-num">195+</div>
+      <div class="strip-label">Countries supported</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-num">100%</div>
+      <div class="strip-label">You review before anything sends</div>
+    </div>
+  </div>
+
+  <div class="how">
+    <h2>How it fits together</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-marker">1</div>
+        <div class="step-text"><strong>Scan</strong> your current resume against a real job post to see where it's losing points with ATS software.</div>
+      </div>
+      <div class="step">
+        <div class="step-marker">2</div>
+        <div class="step-text"><strong>Build or enhance</strong> a CV tailored to your target country and purpose — work or study — in the style and length you choose.</div>
+      </div>
+      <div class="step">
+        <div class="step-marker">3</div>
+        <div class="step-text">If you're applying to study, <strong>reach out</strong> to professors directly with a draft built around your background and their research — you stay in control of what gets sent.</div>
       </div>
     </div>
-    <button class="primary" id="scanBtn">Scan Resume</button>
   </div>
 
-  <!-- SCANNING STATE -->
-  <div class="scanning" id="scanning">
-    <div class="scan-beam"></div>
-    <div class="scan-log" id="scanLog">
-      <div class="pending" data-step="parse">Parsing document structure</div>
-      <div class="pending" data-step="keywords">Extracting keyword requirements</div>
-      <div class="pending" data-step="match">Cross-referencing against resume</div>
-      <div class="pending" data-step="score">Calculating match score</div>
-    </div>
-  </div>
-
-  <!-- RESULTS -->
-  <div class="results" id="results"></div>
-
-  <a class="reset-link" id="resetLink" style="display:none;">← Scan another resume</a>
-
-  <footer>SCANPASS · AI-POWERED ATS ANALYSIS</footer>
+  <footer>SCANPASS · AI-POWERED CAREER TOOLS</footer>
 </div>
-
-<script>
-  // Set this to your deployed backend URL
-  const API_BASE_URL = window.SCANPASS_API_URL || "http://localhost:8000";
-
-  const jd = document.getElementById('jd');
-  const dropzone = document.getElementById('dropzone');
-  const fileInput = document.getElementById('resumeFile');
-  const dzLabel = document.getElementById('dzLabel');
-  const dzFilename = document.getElementById('dzFilename');
-  const scanBtn = document.getElementById('scanBtn');
-  const formCard = document.getElementById('formCard');
-  const scanning = document.getElementById('scanning');
-  const results = document.getElementById('results');
-  const errorBox = document.getElementById('errorBox');
-  const resetLink = document.getElementById('resetLink');
-
-  let selectedFile = null;
-
-  fileInput.addEventListener('change', (e) => {
-    if (e.target.files.length) {
-      selectedFile = e.target.files[0];
-      dropzone.classList.add('has-file');
-      dzLabel.textContent = "File selected:";
-      dzFilename.textContent = selectedFile.name;
-    }
-  });
-
-  resetLink.addEventListener('click', () => {
-    formCard.style.display = 'block';
-    results.classList.remove('active');
-    resetLink.style.display = 'none';
-    errorBox.style.display = 'none';
-    jd.value = '';
-    fileInput.value = '';
-    selectedFile = null;
-    dropzone.classList.remove('has-file');
-    dzLabel.textContent = "Drop your PDF or DOCX here, or click to browse";
-    dzFilename.textContent = '';
-  });
-
-  function showError(msg) {
-    errorBox.textContent = msg;
-    errorBox.style.display = 'block';
-  }
-
-  function runScanAnimation() {
-    const steps = document.querySelectorAll('#scanLog > div');
-    let i = 0;
-    return new Promise((resolve) => {
-      const interval = setInterval(() => {
-        if (i < steps.length) {
-          steps[i].classList.remove('pending');
-          steps[i].classList.add('done');
-          i++;
-        } else {
-          clearInterval(interval);
-          resolve();
-        }
-      }, 550);
-    });
-  }
-
-  scanBtn.addEventListener('click', async () => {
-    errorBox.style.display = 'none';
-
-    if (!jd.value || jd.value.trim().length < 30) {
-      showError("Please paste the full job description (at least a few sentences).");
-      return;
-    }
-    if (!selectedFile) {
-      showError("Please select a resume file (PDF or DOCX).");
-      return;
-    }
-
-    formCard.style.display = 'none';
-    scanning.classList.add('active');
-    document.querySelectorAll('#scanLog > div').forEach(el => {
-      el.classList.remove('done');
-      el.classList.add('pending');
-    });
-
-    const animationPromise = runScanAnimation();
-
-    const formData = new FormData();
-    formData.append('resume_file', selectedFile);
-    formData.append('job_description', jd.value);
-
-    try {
-      const [response] = await Promise.all([
-        fetch(`${API_BASE_URL}/analyze`, { method: 'POST', body: formData }),
-        animationPromise
-      ]);
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Something went wrong during analysis.");
-      }
-
-      renderResults(data.analysis);
-      scanning.classList.remove('active');
-      results.classList.add('active');
-      resetLink.style.display = 'inline-block';
-
-    } catch (err) {
-      scanning.classList.remove('active');
-      formCard.style.display = 'block';
-      showError(err.message || "Could not connect to the analysis server.");
-    }
-  });
-
-  function renderResults(a) {
-    const scoreColor = a.match_score >= 75 ? 'var(--scan)' : a.match_score >= 50 ? '#F2C94C' : 'var(--flag)';
-
-    let html = `
-      <div class="score-row">
-        <div class="score-num" style="color:${scoreColor}">${a.match_score}</div>
-        <div class="score-meta">
-          <div class="score-label">Match Score / 100</div>
-          <div class="score-verdict">${escapeHtml(a.verdict || '')}</div>
-        </div>
-      </div>
-
-      <div class="section">
-        <h3>Keyword Analysis</h3>
-        <div class="keyword-grid">
-          ${(a.matched_keywords || []).map(k => `<span class="kw matched">${escapeHtml(k)}</span>`).join('')}
-          ${(a.missing_keywords || []).map(k => `<span class="kw missing">${escapeHtml(k)}</span>`).join('')}
-        </div>
-      </div>
-    `;
-
-    if (a.ats_issues && a.ats_issues.length) {
-      html += `
-        <div class="section">
-          <h3>ATS Parsing Issues</h3>
-          <ul class="issue-list">
-            ${a.ats_issues.map(i => `<li>${escapeHtml(i)}</li>`).join('')}
-          </ul>
-        </div>
-      `;
-    }
-
-    if (a.section_feedback) {
-      const sf = a.section_feedback;
-      html += `
-        <div class="section">
-          <h3>Section Feedback</h3>
-          ${sf.summary ? `<div class="feedback-block"><div class="fb-title">Summary</div><div class="fb-text">${escapeHtml(sf.summary)}</div></div>` : ''}
-          ${sf.experience ? `<div class="feedback-block"><div class="fb-title">Experience</div><div class="fb-text">${escapeHtml(sf.experience)}</div></div>` : ''}
-          ${sf.skills ? `<div class="feedback-block"><div class="fb-title">Skills</div><div class="fb-text">${escapeHtml(sf.skills)}</div></div>` : ''}
-          ${sf.education ? `<div class="feedback-block"><div class="fb-title">Education</div><div class="fb-text">${escapeHtml(sf.education)}</div></div>` : ''}
-        </div>
-      `;
-    }
-
-    if (a.improved_bullets && a.improved_bullets.length) {
-      html += `
-        <div class="section">
-          <h3>Suggested Rewrites</h3>
-          ${a.improved_bullets.map(b => `
-            <div class="bullet-pair">
-              <div class="bullet-original">${escapeHtml(b.original)}</div>
-              <div class="bullet-improved">${escapeHtml(b.improved)}</div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    if (a.overall_suggestions && a.overall_suggestions.length) {
-      html += `
-        <div class="section">
-          <h3>Next Steps</h3>
-          <ul class="suggestion-list">
-            ${a.overall_suggestions.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
-          </ul>
-        </div>
-      `;
-    }
-
-    results.innerHTML = html;
-  }
-
-  function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
-</script>
-
 </body>
 </html>
