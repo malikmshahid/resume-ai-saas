@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ScanPass — Your Career, Handled by AI</title>
+<title>ScanPass — Land the role, the program, the reply.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -13,108 +13,65 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
-  .wrap { max-width: 900px; margin: 0 auto; padding: 72px 24px 100px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 80px 24px 120px; }
 
   .eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
   .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--scan); border-radius: 50%; }
 
-  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 52px; line-height: 1.05; margin-bottom: 20px; letter-spacing: -0.01em; }
-  h1 em { font-style: italic; font-weight: 400; }
-  .sub { font-size: 17px; color: var(--ink-soft); max-width: 62ch; line-height: 1.6; margin-bottom: 56px; }
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 52px; line-height: 1.08; margin-bottom: 20px; max-width: 14ch; }
+  h1 em { font-style: italic; font-weight: 400; color: var(--ink-soft); }
+  .sub { font-size: 16px; color: var(--ink-soft); max-width: 58ch; line-height: 1.6; margin-bottom: 56px; }
 
-  .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 56px; }
-  @media (max-width: 760px) { .tools { grid-template-columns: 1fr; } }
+  .tools { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+  @media (max-width: 800px) { .tools { grid-template-columns: 1fr; } }
 
-  .tool-card {
-    background: var(--card); border: 1.5px solid var(--line); border-radius: 6px;
-    padding: 28px 24px; text-decoration: none; color: var(--ink); display: flex; flex-direction: column;
-    transition: border-color .15s ease, transform .15s ease; position: relative; overflow: hidden;
-  }
+  .tool-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 30px 26px; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; transition: transform .15s ease, border-color .15s ease; position: relative; overflow: hidden; }
   .tool-card:hover { border-color: var(--ink); transform: translateY(-2px); }
-  .tool-num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); margin-bottom: 18px; }
+  .tool-tag { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-dim); display: inline-block; padding: 4px 9px; border-radius: 20px; margin-bottom: 18px; width: fit-content; }
   .tool-title { font-family: 'Fraunces', serif; font-weight: 600; font-size: 22px; margin-bottom: 10px; line-height: 1.2; }
-  .tool-desc { font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; flex-grow: 1; }
-  .tool-cta { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 20px; display: flex; align-items: center; gap: 6px; }
-  .dot { width: 6px; height: 6px; background: var(--scan); border-radius: 50%; }
+  .tool-desc { font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; flex-grow: 1; margin-bottom: 20px; }
+  .tool-cta { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+  .tool-cta .arrow { transition: transform .15s ease; }
+  .tool-card:hover .tool-cta .arrow { transform: translateX(3px); }
 
-  .strip { display: flex; gap: 40px; padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 56px; flex-wrap: wrap; }
-  .strip-item { flex: 1; min-width: 200px; }
-  .strip-num { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 600; color: var(--ink); }
-  .strip-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-top: 4px; }
+  .strip { display: flex; gap: 8px; align-items: center; margin-top: 60px; padding-top: 28px; border-top: 1px solid var(--line); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+  .strip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--scan); flex-shrink: 0; }
 
-  .how { margin-bottom: 20px; }
-  .how h2 { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 600; margin-bottom: 20px; }
-  .steps { display: flex; flex-direction: column; gap: 14px; }
-  .step { display: flex; gap: 16px; align-items: flex-start; }
-  .step-marker { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .step-text { font-size: 14px; color: var(--ink-soft); line-height: 1.6; padding-top: 3px; }
-  .step-text strong { color: var(--ink); }
-
-  footer { margin-top: 64px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); text-align: center; }
+  footer { margin-top: 60px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); }
 </style>
 </head>
 <body>
 <div class="wrap">
-
   <div class="eyebrow">ScanPass — Live</div>
-  <h1>Your career,<br><em>handled by AI.</em></h1>
-  <p class="sub">Three tools that work together: check if your resume survives the applicant tracking system, build one tailored to wherever you're headed, and reach the people who can actually open the door.</p>
+  <h1>Land the role, <em>the program, the reply.</em></h1>
+  <p class="sub">Three tools built around one idea: most applications don't fail because of who you are — they fail because of how you're presented. Fix the presentation.</p>
 
   <div class="tools">
-    <a href="scanner.html" class="tool-card">
-      <div class="tool-num">01</div>
-      <div class="tool-title">ATS Scanner</div>
-      <div class="tool-desc">Paste a job post and drop your resume — see exactly what the applicant tracking system sees, before you hit submit. Match score, keyword gaps, and rewritten bullets.</div>
-      <div class="tool-cta"><span class="dot"></span> Scan a resume</div>
+    <a class="tool-card" href="scanner.html">
+      <div class="tool-tag">ATS Scanner</div>
+      <div class="tool-title">Will your resume pass the scan?</div>
+      <div class="tool-desc">Paste a job post and drop your resume — see your match score, missing keywords, and exactly what an applicant tracking system sees before you hit submit.</div>
+      <div class="tool-cta">Scan a resume <span class="arrow">→</span></div>
     </a>
-    <a href="builder.html" class="tool-card">
-      <div class="tool-num">02</div>
-      <div class="tool-title">CV Builder</div>
-      <div class="tool-desc">Pick a country and a purpose — work or study — and get a CV shaped to what that process actually expects. Fully editable, with AI regeneration per section.</div>
-      <div class="tool-cta"><span class="dot"></span> Build a CV</div>
+
+    <a class="tool-card" href="builder.html">
+      <div class="tool-tag">CV Builder</div>
+      <div class="tool-title">Build a CV that fits where you're headed.</div>
+      <div class="tool-desc">Pick a country and a purpose — work or study. Get a CV shaped to what that country and process actually expect, fully editable, section by section.</div>
+      <div class="tool-cta">Build a CV <span class="arrow">→</span></div>
     </a>
-    <a href="outreach.html" class="tool-card">
-      <div class="tool-num">03</div>
-      <div class="tool-title">Professor Outreach</div>
-      <div class="tool-desc">Add professors you've found through your own research, and get a personalized email drafted around your background and their work. You review, you send.</div>
-      <div class="tool-cta"><span class="dot"></span> Draft an email</div>
+
+    <a class="tool-card" href="outreach.html">
+      <div class="tool-tag">Professor Outreach</div>
+      <div class="tool-title">Reach out the right way.</div>
+      <div class="tool-desc">Add professors you've researched yourself, and get a personalized draft email based on your background — you review and send it, nothing goes out on its own.</div>
+      <div class="tool-cta">Draft an email <span class="arrow">→</span></div>
     </a>
   </div>
 
-  <div class="strip">
-    <div class="strip-item">
-      <div class="strip-num">3</div>
-      <div class="strip-label">Tools, one flow</div>
-    </div>
-    <div class="strip-item">
-      <div class="strip-num">195+</div>
-      <div class="strip-label">Countries supported</div>
-    </div>
-    <div class="strip-item">
-      <div class="strip-num">100%</div>
-      <div class="strip-label">You review before anything sends</div>
-    </div>
-  </div>
+  <div class="strip"><span class="dot"></span> CV Builder and Professor Outreach share your background once you enter it — no need to repeat yourself.</div>
 
-  <div class="how">
-    <h2>How it fits together</h2>
-    <div class="steps">
-      <div class="step">
-        <div class="step-marker">1</div>
-        <div class="step-text"><strong>Scan</strong> your current resume against a real job post to see where it's losing points with ATS software.</div>
-      </div>
-      <div class="step">
-        <div class="step-marker">2</div>
-        <div class="step-text"><strong>Build or enhance</strong> a CV tailored to your target country and purpose — work or study — in the style and length you choose.</div>
-      </div>
-      <div class="step">
-        <div class="step-marker">3</div>
-        <div class="step-text">If you're applying to study, <strong>reach out</strong> to professors directly with a draft built around your background and their research — you stay in control of what gets sent.</div>
-      </div>
-    </div>
-  </div>
-
-  <footer>SCANPASS · AI-POWERED CAREER TOOLS</footer>
+  <footer>SCANPASS · AI-POWERED APPLICATION TOOLKIT</footer>
 </div>
 </body>
 </html>
