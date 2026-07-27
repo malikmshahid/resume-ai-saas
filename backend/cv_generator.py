@@ -113,11 +113,17 @@ def generate_cv(
     if mode == "enhance":
         context_lines.append(
             "MODE: ENHANCE EXISTING RESUME. The candidate's background below IS their current "
-            "resume. Keep the SAME section order, the SAME set of sections, and the SAME overall "
-            "structure as the original — do not invent new sections or reorder existing ones. "
-            "Only improve wording, keyword alignment, clarity, and consistency of what's already "
-            "there. If a section (e.g. projects) is absent from the original, leave it empty rather "
-            "than adding one."
+            "resume — keep the SAME sections and SAME overall order (don't invent unrelated new "
+            "sections or reorder existing ones). Within that structure, make VISIBLE, SUBSTANTIVE "
+            "improvements, not just minor wording tweaks: "
+            "(1) rewrite weak or passive bullets into strong action-verb, achievement-focused "
+            "statements; (2) add quantification wherever plausible using bracketed placeholders "
+            "like [X%] or [Y clients] if no real number was given; (3) tighten anything wordy or "
+            "vague; (4) fix inconsistent tense, formatting, or terminology; (5) align keywords "
+            "with the target country/role/field so it reads stronger for both ATS systems and "
+            "human reviewers. The candidate should be able to immediately see this is a clear "
+            "upgrade over what they submitted, not a copy with a few words changed. If a section "
+            "(e.g. projects) is absent from the original, leave it empty rather than adding one."
         )
     else:
         context_lines.append(
@@ -138,6 +144,7 @@ Generate the CV as the JSON object specified."""
         response = client.chat.completions.create(
             model=MODEL,
             max_tokens=4000,
+            response_format={"type": "json_object"},
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_message},
